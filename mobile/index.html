@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0b0e">
+    <meta name="description" content="Edite, una e exporte vídeos no celular com processamento local.">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <title>ClipForge Mobile</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="ClipForge início">
+          <span class="brand-mark"><i></i><i></i><i></i></span>
+          <span>clipforge<span class="brand-dot">.</span></span>
+          <span class="mobile-badge">MOBILE</span>
+        </a>
+        <button id="install-button" class="install-button" type="button" hidden>Instalar app</button>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">EDIÇÃO PRIVADA NO SEU APARELHO</p>
+        <h1>Seus vídeos.<br><span>Sua história.</span></h1>
+        <p class="intro-copy">Edite no celular. Os arquivos ficam neste aparelho.</p>
+      </section>
+
+      <section class="panel import-panel" aria-labelledby="import-title">
+        <div class="section-heading">
+          <div><span class="step">01</span><h2 id="import-title">Sua sequência</h2></div>
+          <span id="clip-count" class="counter">0 clipes</span>
+        </div>
+        <label class="drop-area" for="video-input">
+          <span class="upload-icon" aria-hidden="true">＋</span>
+          <strong>Adicionar vídeos</strong>
+          <span>Escolha um ou mais arquivos ou arraste-os para cá</span>
+          <input id="video-input" type="file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" multiple>
+        </label>
+        <p class="format-hint">MP4, MOV, WebM e outros formatos de vídeo aceitos pelo navegador.</p>
+        <ul id="clip-list" class="clip-list" aria-label="Clipes da sequência"></ul>
+      </section>
+
+      <section class="preview-panel panel" aria-labelledby="preview-title">
+        <div class="section-heading">
+          <div><span class="step">02</span><h2 id="preview-title">Prévia</h2></div>
+          <span id="preview-time" class="counter">00:00</span>
+        </div>
+        <div class="video-frame">
+          <video id="video-preview" playsinline controls hidden></video>
+          <p id="preview-empty">Adicione vídeos para começar.</p>
+        </div>
+        <div id="trim-controls" class="trim-controls" hidden>
+          <label>Início <input id="clip-start" type="number" min="0" step="0.1"></label>
+          <label>Fim <input id="clip-end" type="number" min="0.1" step="0.1"></label>
+        </div>
+      </section>
+
+      <section class="panel sound-panel" aria-labelledby="sound-title">
+        <div class="section-heading">
+          <div><span class="step">03</span><h2 id="sound-title">Som e transição</h2></div>
+        </div>
+        <label class="file-row">
+          <span>Trilha sonora (opcional)</span>
+          <input id="music-input" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg">
+        </label>
+        <div class="sound-options">
+          <label class="switch-row">
+            <input id="music-enabled" type="checkbox">
+            <span class="switch" aria-hidden="true"></span>
+            <span id="music-state">Trilha OFF</span>
+          </label>
+          <label class="switch-row">
+            <input id="original-audio" type="checkbox" checked>
+            <span class="switch" aria-hidden="true"></span>
+            <span>Som original</span>
+          </label>
+        </div>
+        <label class="file-row transition-row">
+          <span>Transição entre clipes</span>
+          <select id="transition">
+            <option value="0">Corte seco</option>
+            <option value="0.35" selected>Dissolução sutil</option>
+            <option value="0.6">Dissolução suave</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="panel analysis-panel" aria-labelledby="analysis-title">
+        <div class="section-heading">
+          <div><span class="step">04</span><h2 id="analysis-title">Análise inteligente</h2></div>
+        </div>
+        <p class="muted">Comparação visual aproximada e estimativa de pulsos de áudio. Não substituem análise de movimento ou IA.</p>
+        <div class="analysis-actions">
+          <button id="analyze-motion" class="secondary-button" type="button">Analisar continuidade</button>
+          <button id="analyze-beats" class="secondary-button" type="button">Analisar ritmo</button>
+        </div>
+        <p id="analysis-result" class="analysis-result" aria-live="polite"></p>
+      </section>
+
+      <button id="export-button" class="export-button" type="button" disabled>Exportar vídeo MP4</button>
+      <div id="progress-wrap" class="progress-wrap" hidden>
+        <progress id="export-progress" max="1" value="0"></progress>
+        <span id="progress-label">Preparando exportação…</span>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Aguardando vídeos.</p>
+      <footer>O processamento acontece neste aparelho. A exportação pode exigir espaço livre e bateria. No iPhone, use Compartilhar → Adicionar à Tela de Início.</footer>
+    </main>
+    <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

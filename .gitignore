@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+src/__pycache__/
+*.py[cod]
+assets/models/face_landmarker.task
+mobile/public/ffmpeg/
+.playwright-mcp/

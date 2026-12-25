@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0b0e">
+  <title>ClipForge Expert AI — edição &amp; continuidade inteligente</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="brand" href="#" aria-label="ClipForge início">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span>clipforge<span class="brand-dot">.</span></span>
+          <span class="brand-badge">EXPERT AI</span>
+        </a>
+        <div class="project-bar">
+          <span class="status-dot" id="project-dirty-dot" title="Status do projeto"></span>
+          <input id="project-name" class="project-input" type="text" value="Projeto Expert"
+            aria-label="Nome do projeto">
+          <button class="ghost-btn history-btn" id="undo-btn" title="Desfazer (Ctrl+Z)" disabled>↶</button>
+          <button class="ghost-btn history-btn" id="redo-btn" title="Refazer (Ctrl+Y)" disabled>↷</button>
+          <button class="ghost-btn" id="load-project-btn" title="Abrir projeto salvo (.json)">Abrir</button>
+          <button class="ghost-btn" id="save-project-btn" title="Salvar projeto atual (.json · Ctrl+S)">Salvar</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <label class="top-select" title="Qualidade e motor de codificação (detecta GPU automaticamente)">
+          <span>QUALIDADE</span>
+          <select id="export-quality">
+            <option value="balanced" selected>Alta (Balanceado)</option>
+            <option value="fast">Ultra Rápido</option>
+            <option value="max">Cinema Máxima</option>
+          </select>
+        </label>
+        <label class="top-select" title="Resolução e proporção da exportação">
+          <span>FORMATO</span>
+          <select id="export-profile">
+            <option value="auto" selected>Auto (Inteligente)</option>
+            <option value="1080p_vertical">1080p · Reels / Shorts / TikTok 9:16</option>
+            <option value="1080p_portrait">1080p · Feed Vertical 4:5</option>
+            <option value="1080p_square">1080p · Quadrado 1:1</option>
+            <option value="1080p">1080p · Paisagem 16:9</option>
+            <option value="720p">720p · Rápido 16:9</option>
+          </select>
+        </label>
+        <button class="cancel-export-btn" id="cancel-export-btn" hidden title="Cancelar exportação em andamento">✕
+          Cancelar</button>
+        <button class="export-btn" id="export-btn" title="Exportar vídeo final (Ctrl+E)"><span
+            class="export-icon">↗</span> Exportar vídeo</button>
+      </div>
+    </header>
+
+    <div class="recovery-banner" id="recovery-banner" hidden>
+      <span id="recovery-banner-text">Sessão anterior encontrada (autosave local). Deseja restaurar seu projeto?</span>
+      <div class="recovery-banner-actions">
+        <button class="mini-primary-btn" id="recovery-restore-btn" type="button">↺ Restaurar Sessão</button>
+        <button class="mini-btn" id="recovery-dismiss-btn" type="button">Descartar</button>
+      </div>
+    </div>
+
+    <main>
+      <section class="workspace">
+        <!-- LEFT DOCK: SEQUENCE CLIPS + REUSABLE SHOT VAULT -->
+        <div class="panel source-panel">
+          <div class="dock-tabs" role="tablist">
+            <button class="dock-tab active" id="tab-sequence" role="tab" aria-selected="true">
+              <span class="step-number">01</span> Sequência <span class="tab-pill" id="tab-seq-count">0</span>
+            </button>
+            <button class="dock-tab" id="tab-vault" role="tab" aria-selected="false">
+              <span class="step-number">★</span> Cofre de Cenas <span class="tab-pill" id="tab-vault-count">0</span>
+            </button>
+          </div>
+
+          <!-- TAB 1: SEQUENCE -->
+          <div class="dock-pane active" id="pane-sequence">
+            <div class="pane-toolbar">
+              <button class="mini-primary-btn" id="add-videos" title="Adicionar arquivos de vídeo">＋ Vídeos</button>
+              <button class="mini-btn" id="split-all-btn"
+                title="Detectar cenas e cortes de câmera e separar todos os clipes automaticamente">⚡ Separar
+                Cenas</button>
+              <button class="mini-btn" id="save-all-vault-btn"
+                title="Salvar todos os clipes atuais no Cofre de Cenas Reutilizáveis">★ Salvar no Cofre</button>
+              <button class="mini-btn danger" id="clear-seq-btn" title="Limpar sequência">Limpar</button>
+            </div>
+
+            <div class="drop-area" id="drop-area">
+              <div class="drop-icon"><span>↥</span></div>
+              <p>Solte vídeos aqui ou <button class="text-button" id="choose-videos">escolha do computador</button></p>
+              <span class="file-hint">MP4, MOV, MKV, WebM · múltiplos clipes ou vídeos já editados</span>
+            </div>
+
+            <ul class="clip-list" id="clip-list" aria-label="Sequência de vídeos"></ul>
+
+            <div class="clip-footer">
+              <span id="clip-count">0 clipes</span>
+              <span id="clip-duration">00:00 no total</span>
+            </div>
+          </div>
+
+          <!-- TAB 2: REUSABLE SHOT VAULT -->
+          <div class="dock-pane" id="pane-vault">
+            <div class="vault-header">
+              <p class="vault-desc">Cenas e takes separados naturalmente de qualquer vídeo editado — prontos para
+                reutilizar em novos projetos.</p>
+              <div class="vault-controls">
+                <input type="search" id="vault-search" class="vault-search"
+                  placeholder="Buscar cena, vídeo, movimento…">
+                <select id="vault-source-filter" class="vault-select" aria-label="Filtrar por vídeo de origem">
+                  <option value="">Todos os vídeos</option>
+                </select>
+                <button class="mini-btn" id="vault-fav-filter" aria-pressed="false"
+                  title="Mostrar apenas favoritos">★</button>
+                <button class="mini-btn" id="vault-open-folder" title="Abrir pasta de takes MP4 salvos">📁</button>
+              </div>
+            </div>
+
+            <div class="vault-grid" id="vault-grid">
+              <div class="vault-empty">
+                <strong>Seu Cofre de Cenas está vazio.</strong>
+                <p>Use <b>⚡ Separar Cenas</b> em qualquer vídeo ou exporte um projeto para catalogar automaticamente
+                  cada cena reutilizável aqui.</p>
+              </div>
+            </div>
+
+            <div class="clip-footer">
+              <span id="vault-stats">0 cenas salvas</span>
+              <button class="text-button" id="vault-insert-all">Inserir filtradas na timeline →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: SEQUENCE PREVIEW PLAYER & PRO TIMELINE -->
+        <div class="panel preview-panel">
+          <div class="section-heading preview-heading">
+            <div class="section-title">
+              <span class="step-number">02</span>
+              <div>
+                <h2>Monitor &amp; Timeline Expert</h2>
+                <p>Reproduza a sequência completa, divida cortes e inspecione cada transição IA</p>
+              </div>
+            </div>
+            <div class="preview-mode-switch">
+              <button class="mode-pill" id="safe-zone-toggle"
+                title="Exibir guia de enquadramento 9:16 e área segura do Reels/TikTok/Shorts">📱 9:16 SAFE</button>
+              <button class="mode-pill active" id="mode-sequence"
+                title="Reproduz todos os clipes em sequência com transições">SEQUÊNCIA</button>
+              <button class="mode-pill" id="mode-clip" title="Reproduz apenas o clipe selecionado">CLIPE</button>
+            </div>
+          </div>
+
+          <div class="preview-stage" id="preview-stage">
+            <video id="video-preview" playsinline></video>
+            <video id="broll-preview" class="broll-preview" muted playsinline hidden></video>
+            <div class="preview-vignette" id="preview-vignette" aria-hidden="true"></div>
+            <div class="transition-veil" id="transition-veil" aria-hidden="true"></div>
+            <div class="live-hook-banner" id="live-hook-banner" hidden aria-hidden="true"></div>
+            <img class="live-watermark-img" id="live-watermark-img" hidden alt="">
+            <div class="preview-empty" id="preview-empty">
+              <span class="play-mark">▶</span>
+              <p>Sua próxima grande edição<br><span>começa com um clipe ou cena do Cofre.</span></p>
+            </div>
+            <div class="preview-hud-top">
+              <span class="hud-badge" id="hud-scene" hidden>CENA A</span>
+              <span class="hud-badge accent" id="hud-transition" hidden>TRANSITION</span>
+              <span class="hud-badge lip" id="hud-lip" hidden>◎ LEITURA LABIAL IA</span>
+            </div>
+            <div class="lip-hud-box" id="lip-hud-box" hidden aria-hidden="true">
+              <span class="lip-hud-tag" id="lip-hud-tag">BOCA IA</span>
+            </div>
+            <svg class="lip-hud-svg" id="lip-hud-svg" viewBox="0 0 100 100" preserveAspectRatio="none" hidden
+              aria-hidden="true">
+              <polygon id="lip-hud-poly" points=""></polygon>
+            </svg>
+            <div class="safe-zone-overlay" id="safe-zone-overlay" hidden aria-hidden="true">
+              <div class="safe-zone-frame" id="safe-zone-frame">
+                <span class="safe-zone-label">9:16 REELS / SHORTS / TIKTOK</span>
+                <div class="safe-zone-ui-right"><span>♥</span><span>💬</span><span>↗</span></div>
+                <div class="safe-zone-ui-bottom">ÁREA SEGURA DE LEGENDA</div>
+              </div>
+            </div>
+            <div class="live-caption-stage" id="live-caption-stage" hidden aria-live="off">
+              <div class="live-caption-line" id="live-caption-line"></div>
+            </div>
+            <div class="preview-caption" id="preview-caption">PRONTO PARA REPRODUÇÃO</div>
+          </div>
+
+          <div class="transport-bar">
+            <div class="transport-left">
+              <button class="transport-play" id="play-seq-btn"
+                title="Reproduzir ou pausar sequência (Espaço)">▶</button>
+              <button class="transport-btn" id="prev-clip-btn" title="Clipe anterior">⏮</button>
+              <button class="transport-btn" id="next-clip-btn" title="Próximo clipe">⏭</button>
+              <span class="timecode" id="timecode">00:00.0 / 00:00.0</span>
+            </div>
+            <div class="transport-right">
+              <button class="mini-btn" id="trim-in-btn"
+                title="Definir início (IN) do clipe no ponto atual do playhead (Tecla I)">[ In</button>
+              <button class="mini-btn" id="trim-out-btn"
+                title="Definir fim (OUT) do clipe no ponto atual do playhead (Tecla O)">Out ]</button>
+              <button class="mini-btn" id="split-playhead-btn"
+                title="Dividir o clipe atual no ponto exato do playhead (Tecla S)">✂ Dividir</button>
+              <button class="mini-btn" id="duplicate-clip-btn"
+                title="Duplicar o clipe selecionado na timeline (Ctrl+D)">⧉ Duplicar</button>
+              <button class="mini-btn" id="snapshot-cover-btn"
+                title="Capturar frame atual com cor e overlays como Capa PNG (YouTube/Reels/TikTok)">📷 Capa</button>
+              <button class="mini-btn" id="vault-current-btn" title="Salvar o clipe selecionado no Cofre de Cenas">★
+                Cofre</button>
+              <span class="resolution" id="preview-resolution">—</span>
+            </div>
+          </div>
+
+          <div class="preview-meta">
+            <span id="preview-filename">Adicione vídeos ou reutilize cenas do Cofre</span>
+            <span class="meta-hint">Espaço/JKL (Play) · ←/→ (Navegar) · I/O (Trim) · S (Dividir) · Del ·
+              Ctrl+Z/Y/D/S</span>
+          </div>
+
+          <!-- INTERACTIVE TIMELINE WITH SCRUBBER RULER, PLAYHEAD, B-ROLL LANE & PER-JUNCTION TRANSITION NODES -->
+          <div class="timeline" id="timeline">
+            <div class="timeline-label">
+              <span>VÍDEO &amp; TRANSIÇÕES POR CORTE (arraste a régua para navegar · clique nos nós para editar)</span>
+              <span id="timeline-duration">00:00</span>
+            </div>
+            <div class="timeline-stage" id="timeline-stage">
+              <div class="timeline-ruler" id="timeline-ruler"
+                title="Clique ou arraste para mover o playhead em qualquer segundo da sequência"></div>
+              <div class="timeline-broll-lane" id="timeline-broll-lane" hidden></div>
+              <div class="timeline-track" id="timeline-track">
+                <div class="timeline-empty">Sua sequência com transições inteligentes aparecerá aqui</div>
+              </div>
+              <div class="timeline-playhead" id="timeline-playhead" hidden aria-hidden="true"></div>
+            </div>
+
+            <!-- INLINE JUNCTION TRANSITION INSPECTOR -->
+            <div class="junction-inspector" id="junction-inspector" hidden>
+              <div class="ji-header">
+                <strong id="ji-title">Corte #1 · Clipe A → Clipe B</strong>
+                <span class="ji-badge" id="ji-relation">Mesma cena</span>
+                <button class="ji-close" id="ji-close" title="Fechar inspetor">×</button>
+              </div>
+              <p class="ji-reason" id="ji-reason">Diagnóstico IA da transição</p>
+              <div class="ji-controls">
+                <label>
+                  <span>TIPO</span>
+                  <select id="ji-type">
+                    <option value="cut">✂ Corte seco (Match-cut)</option>
+                    <option value="dissolve">✦ Dissolução orgânica</option>
+                    <option value="fadefast">⚡ Micro-fade rápido</option>
+                    <option value="fadeslow">◐ Dissolução lenta</option>
+                    <option value="fadeblack">⬛ Fade em preto</option>
+                    <option value="hblur">◉ Desfoque óptico (Blur)</option>
+                    <option value="smoothleft">← Whip suave esquerda</option>
+                    <option value="smoothright">→ Whip suave direita</option>
+                    <option value="smoothup">↑ Whip suave cima</option>
+                    <option value="smoothdown">↓ Whip suave baixo</option>
+                    <option value="zoomin">⊕ Zoom contínuo</option>
+                    <option value="radial">◔ Radial cinematográfico</option>
+                  </select>
+                </label>
+                <label>
+                  <span>DURAÇÃO (<b id="ji-dur-val">0.35s</b>)</span>
+                  <input type="range" id="ji-duration" min="0" max="0.8" step="0.05" value="0.35">
+                </label>
+                <button class="mini-btn" id="ji-apply-all"
+                  title="Aplicar este tipo e duração em todos os cortes">Aplicar em todos</button>
+              </div>
+            </div>
+
+            <div class="timeline-label music-label">
+              <div class="music-label-left">
+                <span>♪ &nbsp;TRILHA &amp; BATIDAS</span>
+                <button class="tl-music-btn" id="timeline-music-toggle" type="button"
+                  title="Adicionar, incluir ou tirar a música implantada do vídeo">
+                  <span class="music-toggle-light" aria-hidden="true"></span>
+                  <span id="timeline-music-toggle-label">＋ Adicionar música</span>
+                </button>
+                <button class="mini-btn lip-mini-btn" id="timeline-lip-sync-btn" type="button"
+                  title="Usar visão IA de leitura labial para encontrar a posição exata da música">
+                  ◎ Leitura Labial
+                </button>
+              </div>
+              <div class="music-label-right">
+                <div class="offset-controls" id="music-offset-controls" hidden>
+                  <button class="nudge-btn" id="music-nudge-back" type="button"
+                    title="Recuar posição da música em 0.10s">−0.1s</button>
+                  <span class="music-pos-badge" id="music-pos-badge"
+                    title="Posição exata onde a música começa no vídeo">00:00.0</span>
+                  <button class="nudge-btn" id="music-nudge-fwd" type="button"
+                    title="Avançar posição da música em 0.10s">+0.1s</button>
+                  <button class="nudge-btn" id="music-offset-reset" type="button"
+                    title="Voltar música para o início (00:00.0)">↺</button>
+                </div>
+                <span id="music-timeline-label">Adicione uma faixa</span>
+              </div>
+            </div>
+            <div class="music-track" id="music-track">
+              <div class="music-empty">A música certa eleva o ritmo da edição</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM PANEL: AI DIRECTOR, SCENE SPLITTER & FINISHING -->
+      <section class="panel rhythm-panel">
+        <div class="section-heading">
+          <div class="section-title">
+            <span class="step-number">03</span>
+            <div>
+              <h2>Diretor IA · União Perfeita, Cenas &amp; Finalização</h2>
+              <p>Análise de cena vs. troca de câmera, emenda inteligente, igualação de cor e áudio profissional</p>
+            </div>
+          </div>
+          <div class="director-preset-bar">
+            <label class="inline-select">
+              <span>ESTILO IA</span>
+              <select id="ai-preset">
+                <option value="ai_auto" selected>IA Expert · Automático</option>
+                <option value="cinema_flow">Fluidez Cinematográfica</option>
+                <option value="dynamic_cut">Corte Dinâmico / Ritmo</option>
+              </select>
+            </label>
+            <span class="local-badge"><span>●</span> 100% LOCAL</span>
+          </div>
+        </div>
+
+        <div class="ai-hero-actions">
+          <button class="primary-btn hero-ai-btn" id="ai-join-btn">
+            <span>✳</span> União Perfeita IA
+          </button>
+          <button class="secondary-btn viral-hero-btn" id="viral-clipper-btn"
+            title="Transforma um vídeo longo em clipes virais ranqueados com Pontuação de Viralidade (0–100)">
+            <span class="scan-icon">🔥</span> Clipes Virais IA
+          </button>
+          <button class="secondary-btn caption-hero-btn" id="captions-toggle-btn"
+            title="Legendas animadas palavra-por-palavra (Hormozi/MrBeast) com Whisper IA 100% local + Kit Social">
+            <span class="scan-icon">💬</span> Legendas IA &amp; Kit Social
+          </button>
+          <button class="secondary-btn voice-hero-btn" id="voice-studio-btn"
+            title="Estúdio de Voz IA estilo Fish Audio: 24+ vozes neurais, tags de emoção ([sussurro], [épico]) e clonagem de voz em 10s">
+            <span class="scan-icon">🗣</span> Voz IA &amp; Clonagem
+          </button>
+          <button class="secondary-btn fx-hero-btn" id="fx-studio-btn"
+            title="Color Grading cinematográfico (8 looks LUT), velocidade 0.25x–4x, zoom dinâmico e remoção de ruído IA">
+            <span class="scan-icon">🎨</span> Cor, Speed &amp; Áudio
+          </button>
+          <button class="secondary-btn overlay-hero-btn" id="overlay-studio-btn"
+            title="Banner de gancho (Hook 3s) e logo / marca d'água PNG com prévia ao vivo no monitor">
+            <span class="scan-icon">🖼</span> Overlays &amp; Logo
+          </button>
+          <button class="secondary-btn textedit-hero-btn" id="text-edit-studio-btn"
+            title="Edição por Texto estilo Descript: risque palavras ou muletas da transcrição para cortar o vídeo automaticamente">
+            <span class="scan-icon">📝</span> Editar por Texto
+          </button>
+          <button class="secondary-btn broll-hero-btn" id="broll-studio-btn"
+            title="B-Roll Automático IA: sobreponha cenas do Cofre ou vídeos externos em Tela Cheia ou PiP mantendo o áudio contínuo">
+            <span class="scan-icon">🎞</span> B-Roll IA
+          </button>
+          <button class="secondary-btn" id="smart-reframe-btn"
+            title="Rastreamento facial IA (MediaPipe 478pts) para reenquadrar automaticamente em 9:16 vertical">
+            <span class="scan-icon">📱</span> Auto-Reframe 9:16
+          </button>
+          <button class="secondary-btn" id="jumpcut-btn"
+            title="Remove silêncios e pausas mortas automaticamente para aumentar a retenção">
+            <span class="scan-icon">✂</span> Jump-Cut Silêncios
+          </button>
+          <button class="secondary-btn" id="analyze-btn">
+            <span class="scan-icon">⚡</span> Detectar Cenas &amp; Câmeras
+          </button>
+          <button class="secondary-btn" id="reorder-btn">
+            <span class="scan-icon">⇅</span> Ordenar Fluxo IA
+          </button>
+          <button class="secondary-btn" id="sync-btn">
+            <span class="scan-icon">♪</span> Sincronizar Batidas
+          </button>
+          <button class="secondary-btn lip-hero-btn" id="lip-sync-btn"
+            title="Analisa a leitura labial no vídeo para posicionar a música no ponto exato do canto/fala">
+            <span class="scan-icon">◎</span> Leitura Labial IA
+          </button>
+          <button class="secondary-btn" id="export-takes-btn"
+            title="Exporta todos os clipes/cenas separados como arquivos MP4 individuais em uma pasta">
+            <span class="scan-icon">⧉</span> Exportar Takes Separados
+          </button>
+        </div>
+
+        <div class="rhythm-content">
+          <div class="music-card">
+            <div class="music-art"><span>♫</span><span
+                class="soundwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+            <div class="music-info">
+              <strong id="music-title">Sua trilha sonora</strong>
+              <span id="music-subtitle">Importe uma música para detectar batidas e sincronizar cortes</span>
+              <div class="beat-meter" id="beat-meter">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+            </div>
+            <label class="original-audio-toggle" title="Incluir ou silenciar o áudio original dos clipes">
+              <input id="keep-original-audio" type="checkbox" checked>
+              <span>Som original</span>
+            </label>
+            <div class="mix-sliders">
+              <label title="Volume do som original"><span>Orig</span><input id="orig-volume" type="range" min="10"
+                  max="100" value="65"></label>
+              <label title="Volume da música"><span>Mús</span><input id="music-volume" type="range" min="10" max="100"
+                  value="72"></label>
+            </div>
+            <button class="music-toggle" id="music-toggle" type="button" aria-pressed="false"
+              title="Incluir ou tirar a música implantada do vídeo (preview e exportação)">
+              <span class="music-toggle-light" aria-hidden="true"></span>
+              <span id="music-toggle-label">＋ Incluir música</span>
+            </button>
+            <button class="music-remove" id="remove-music" aria-label="Remover arquivo de música"
+              title="Remover arquivo de música" hidden>×</button>
+            <button class="music-add" id="add-music" aria-label="Adicionar ou trocar música"
+              title="Adicionar ou trocar arquivo de música">＋</button>
+          </div>
+
+          <div class="lip-sync-bar" id="lip-sync-bar" hidden>
+            <div class="lip-sync-head">
+              <div class="lip-sync-summary">
+                <strong id="lip-sync-title">◎ Visão Labial IA</strong>
+                <span id="lip-sync-detail">Aguardando análise labial…</span>
+              </div>
+              <div class="lip-sync-alts" id="lip-sync-alts"></div>
+            </div>
+            <div class="lip-curve-wrap" id="lip-curve-wrap"
+              title="Comparação visual: movimento labial detectado (ciano) vs. energia vocal da música (laranja)"></div>
+          </div>
+
+          <div class="finishing-box">
+            <label class="toggle-chip"
+              title="Harmoniza brilho, contraste, saturação e temperatura entre clipes vizinhos na exportação">
+              <input id="color-match" type="checkbox" checked>
+              <span>Igualar Cor &amp; Luz (IA)</span>
+            </label>
+            <label class="toggle-chip"
+              title="Equilibra automaticamente o volume do áudio original entre clipes altos e baixos">
+              <input id="audio-normalize" type="checkbox" checked>
+              <span>Nivelar Áudio</span>
+            </label>
+            <label class="toggle-chip"
+              title="Remove chiado e ruído de fundo do som original via FFT De-Noise + Compressor Vocal">
+              <input id="audio-denoise" type="checkbox">
+              <span>Limpar Ruído (IA)</span>
+            </label>
+            <label class="toggle-chip"
+              title="Aplica entrada suave do preto (0.45s) e encerramento suave para preto (0.6s) no vídeo exportado">
+              <input id="cinema-fades" type="checkbox">
+              <span>Fade In/Out Cinema</span>
+            </label>
+            <label class="toggle-chip"
+              title="Usa aceleração de GPU (NVENC / QuickSync / AMF) automaticamente quando disponível">
+              <input id="gpu-accel" type="checkbox" checked>
+              <span id="gpu-accel-label">GPU Auto</span>
+            </label>
+            <label class="toggle-chip"
+              title="Cataloga automaticamente todas as cenas editadas no Cofre de Cenas ao exportar">
+              <input id="archive-on-export" type="checkbox" checked>
+              <span>Salvar cenas no Cofre</span>
+            </label>
+            <label class="inline-select">
+              <span>ENQUADRAMENTO</span>
+              <select id="framing-mode">
+                <option value="smart_reframe">Smart Reframe Facial IA</option>
+                <option value="cover" selected>Preencher (Sem bordas)</option>
+                <option value="blur">Fundo Desfocado (Blur)</option>
+                <option value="fit">Ajustar (Letterbox)</option>
+              </select>
+            </label>
+            <label class="inline-select">
+              <span>FPS</span>
+              <select id="export-fps">
+                <option value="30" selected>30 fps</option>
+                <option value="60">60 fps (Fluido)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <p class="analysis-status" id="analysis-status" aria-live="polite">
+          Pronto. Adicione vídeos ou reutilize takes do Cofre de Cenas e clique em <b>União Perfeita IA</b> para
+          conectar tudo com precisão cinematográfica.
+        </p>
+
+        <!-- VIRAL CLIPPER & VIRALITY SCORE STUDIO -->
+        <div class="viral-studio" id="viral-studio" hidden>
+          <div class="scene-studio-header">
+            <div>
+              <strong id="viral-studio-title">🔥 Clipes Virais IA · Pontuação de Viralidade (0–100)</strong>
+              <span id="viral-studio-sub">Transforme vídeos longos em cortes verticais ranqueados por Gancho, Ritmo,
+                Emoção e Retenção</span>
+            </div>
+            <div class="scene-studio-actions">
+              <label class="inline-select">
+                <span>DURAÇÃO ALVO</span>
+                <select id="viral-target-dur">
+                  <option value="15">15s (Ultra Rápido)</option>
+                  <option value="30" selected>30s (Reels / TikTok)</option>
+                  <option value="45">45s (Shorts Narrativo)</option>
+                  <option value="60">60s (Completo)</option>
+                </select>
+              </label>
+              <button class="mini-primary-btn" id="viral-scan-btn">🔥 Gerar Clipes Virais</button>
+              <button class="mini-btn" id="viral-batch-export-btn"
+                title="Exporta todos os clipes virais marcados em 9:16 com Smart Reframe, legendas e kit de postagem">⧉
+                Exportar Lote 9:16</button>
+              <button class="mini-btn" id="close-viral-studio">Fechar</button>
+            </div>
+          </div>
+          <div class="viral-cards" id="viral-results"></div>
+        </div>
+
+        <!-- ANIMATED CAPTIONS (WHISPER LOCAL) & SOCIAL METADATA STUDIO -->
+        <div class="captions-studio" id="captions-studio" hidden>
+          <div class="scene-studio-header">
+            <div>
+              <strong>💬 Legendas Animadas IA (Palavra-por-Palavra) &amp; Assistente de Postagem</strong>
+              <span>Transcrição 100% local via Whisper IA ou sincronização instantânea de letra/roteiro · estilos
+                Hormozi, MrBeast, Neon e Karaokê</span>
+            </div>
+            <div class="scene-studio-actions">
+              <label class="toggle-chip">
+                <input id="captions-enabled" type="checkbox" checked>
+                <span>Queimar legendas no vídeo</span>
+              </label>
+              <button class="mini-btn" id="export-srt-btn" title="Salvar arquivo de legendas .SRT">⬇ Exportar
+                .SRT</button>
+              <button class="mini-btn" id="close-captions-studio">Fechar</button>
+            </div>
+          </div>
+
+          <div class="captions-grid">
+            <div class="cap-col">
+              <div class="cap-toolbar">
+                <button class="mini-primary-btn" id="whisper-transcribe-btn"
+                  title="Transcreve automaticamente o áudio do vídeo/música 100% localmente usando Whisper IA">🎙
+                  Transcrever com Whisper IA</button>
+                <select id="whisper-lang" class="vault-select" title="Idioma da transcrição">
+                  <option value="portuguese" selected>Português</option>
+                  <option value="english">Inglês</option>
+                  <option value="spanish">Espanhol</option>
+                  <option value="auto">Auto</option>
+                </select>
+                <select id="whisper-source" class="vault-select" title="Fonte de áudio para legendar">
+                  <option value="auto" selected>Áudio ativo (Automático)</option>
+                  <option value="video">Som dos clipes</option>
+                  <option value="music">Música implantada</option>
+                </select>
+              </div>
+
+              <div class="cap-presets" id="cap-presets" role="group" aria-label="Estilo visual das legendas">
+                <button type="button" class="cap-preset active" data-preset="hormozi">Hormozi Impact</button>
+                <button type="button" class="cap-preset" data-preset="mrbeast">MrBeast Pop</button>
+                <button type="button" class="cap-preset" data-preset="neon">Neon Cyber</button>
+                <button type="button" class="cap-preset" data-preset="cinema">Cinema Minimal</button>
+                <button type="button" class="cap-preset" data-preset="karaoke">Karaokê Ouro</button>
+              </div>
+
+              <div class="cap-style-row">
+                <label class="inline-select">
+                  <span>POSIÇÃO</span>
+                  <select id="cap-position">
+                    <option value="reels_safe" selected>Reels/TikTok Safe</option>
+                    <option value="middle">Centro</option>
+                    <option value="bottom">Inferior</option>
+                    <option value="top">Superior</option>
+                  </select>
+                </label>
+                <label class="inline-select">
+                  <span>TAMANHO</span>
+                  <select id="cap-size">
+                    <option value="small">Pequeno</option>
+                    <option value="medium" selected>Médio</option>
+                    <option value="large">Grande</option>
+                  </select>
+                </label>
+                <label class="inline-select">
+                  <span>PALAVRAS/LINHA</span>
+                  <select id="cap-words-line">
+                    <option value="2">2 palavras</option>
+                    <option value="3" selected>3 palavras</option>
+                    <option value="4">4 palavras</option>
+                    <option value="5">5 palavras</option>
+                  </select>
+                </label>
+                <label class="inline-select">
+                  <span>DESTAQUE</span>
+                  <input type="color" id="cap-accent-color" value="#FFE600" class="cap-color-input"
+                    title="Cor da palavra ativa">
+                </label>
+              </div>
+
+              <textarea id="cap-text-editor" class="cap-textarea" rows="4"
+                placeholder="A transcrição do Whisper IA aparecerá aqui — ou cole qualquer roteiro/letra da música e clique em 'Sincronizar Texto na Voz' para animar palavra por palavra!"></textarea>
+              <div class="cap-editor-footer">
+                <span id="cap-word-count">0 palavras sincronizadas</span>
+                <div class="cap-editor-btns">
+                  <button class="mini-btn" id="sync-text-captions-btn"
+                    title="Alinha automaticamente cada palavra do texto acima à cadência vocal do vídeo/música">⚡
+                    Sincronizar Texto na Voz</button>
+                  <button class="mini-btn danger" id="clear-captions-btn">Limpar</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cap-col meta-col">
+              <div class="cap-toolbar">
+                <strong class="meta-col-title">✨ Assistente de Metadados &amp; Postagem</strong>
+                <select id="meta-platform" class="vault-select" title="Plataforma alvo">
+                  <option value="all" selected>Shorts + Reels + TikTok</option>
+                  <option value="shorts">YouTube Shorts</option>
+                  <option value="reels">Instagram Reels</option>
+                  <option value="tiktok">TikTok</option>
+                </select>
+                <button class="mini-btn" id="generate-meta-btn">✨ Gerar Kit</button>
+                <button class="mini-primary-btn" id="copy-meta-btn">📋 Copiar</button>
+              </div>
+              <label class="meta-field">
+                <span>TÍTULO VIRAL</span>
+                <input id="meta-title" type="text" placeholder="Clique em Gerar Kit ou rode Clipes Virais IA…">
+              </label>
+              <label class="meta-field">
+                <span>DESCRIÇÃO, GANCHO &amp; HASHTAGS</span>
+                <textarea id="meta-description" class="cap-textarea" rows="5"
+                  placeholder="Descrição otimizada com gancho de retenção e hashtags prontas para postar…"></textarea>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- FISH-AUDIO-STYLE VOICE AI, EMOTIONS & 10s VOICE CLONING STUDIO -->
+        <div class="voice-studio" id="voice-studio" hidden>
+          <div class="scene-studio-header">
+            <div>
+              <strong>🗣 Estúdio de Voz IA &amp; Clonagem · Estilo Fish Audio</strong>
+              <span>24+ vozes neurais multi-idioma, tags de emoção inline ([sussurro], [animado], [épico]), clonagem de
+                voz em 10s e dublagem com auto-ducking</span>
+            </div>
+            <div class="scene-studio-actions">
+              <span class="voice-active-pill" id="voice-active-pill" hidden>● Narração ativa no vídeo</span>
+              <button class="mini-btn" id="voice-pull-stt-btn"
+                title="Copiar texto da transcrição/legendas para narrar ou redublar">📝 Puxar das Legendas</button>
+              <button class="mini-btn" id="close-voice-studio">Fechar</button>
+            </div>
+          </div>
+
+          <div class="voice-grid">
+            <!-- LEFT: TTS + EMOTION TAGS + VOICE LIBRARY -->
+            <div class="cap-col">
+              <div class="cap-toolbar">
+                <select id="voice-lang-filter" class="vault-select" title="Filtrar biblioteca de vozes">
+                  <option value="all" selected>Todas as vozes</option>
+                  <option value="clones">★ Minhas Clonadas</option>
+                  <option value="pt-BR">🇧🇷 Português (BR)</option>
+                  <option value="en">🇺🇸/🇬🇧 Inglês</option>
+                  <option value="es">🇪🇸 Espanhol</option>
+                  <option value="other">🌍 Outros idiomas</option>
+                </select>
+                <select id="voice-select" class="voice-select-main" title="Escolha uma voz neural ou clonada"></select>
+              </div>
+
+              <div class="emotion-chips" id="emotion-chips" aria-label="Inserir tag de emoção no roteiro">
+                <span class="emo-hint">TAGS:</span>
+                <button type="button" class="emo-chip" data-tag="[animado]">[animado]</button>
+                <button type="button" class="emo-chip" data-tag="[emocionado]">[emocionado]</button>
+                <button type="button" class="emo-chip" data-tag="[sussurro]">[sussurro]</button>
+                <button type="button" class="emo-chip" data-tag="[épico]">[épico]</button>
+                <button type="button" class="emo-chip" data-tag="[sério]">[sério]</button>
+                <button type="button" class="emo-chip" data-tag="[urgente]">[urgente]</button>
+                <button type="button" class="emo-chip" data-tag="[triste]">[triste]</button>
+                <button type="button" class="emo-chip" data-tag="[calmo]">[calmo]</button>
+                <button type="button" class="emo-chip" data-tag="[pausa 0.7s]">[pausa 0.7s]</button>
+              </div>
+
+              <textarea id="voice-script" class="cap-textarea" rows="4"
+                placeholder="Digite o roteiro para narrar ou dublar… Use tags de emoção inline como: [épico] A glória da segunda casa será maior! [pausa 0.6s] [sussurro] Prepare o seu coração."></textarea>
+
+              <div class="cap-style-row">
+                <label class="inline-select">
+                  <span>EMOÇÃO BASE</span>
+                  <select id="voice-emotion">
+                    <option value="neutro" selected>Neutro</option>
+                    <option value="animado">Animado</option>
+                    <option value="emocionado">Emocionado</option>
+                    <option value="epico">Épico / Trailer</option>
+                    <option value="sussurro">Sussurro</option>
+                    <option value="serio">Sério / Doc</option>
+                    <option value="urgente">Urgente / Gancho</option>
+                    <option value="triste">Triste</option>
+                    <option value="calmo">Calmo</option>
+                  </select>
+                </label>
+                <label class="inline-select">
+                  <span>VEL (<b id="voice-speed-val">1.00x</b>)</span>
+                  <input type="range" id="voice-speed" min="0.75" max="1.35" step="0.05" value="1.0" style="width:74px">
+                </label>
+                <label class="inline-select">
+                  <span>TOM (<b id="voice-pitch-val">0st</b>)</span>
+                  <input type="range" id="voice-pitch" min="-6" max="6" step="1" value="0" style="width:68px">
+                </label>
+                <label class="toggle-chip">
+                  <input id="voice-duck-others" type="checkbox" checked>
+                  <span>Auto-Ducking</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="voice-mastering" type="checkbox" checked>
+                  <span>Master Estúdio</span>
+                </label>
+              </div>
+
+              <div class="voice-actions-row">
+                <button class="mini-primary-btn" id="voice-generate-btn">🔊 Gerar Voz IA</button>
+                <button class="mini-btn" id="voice-attach-btn" disabled
+                  title="Implanta esta narração no vídeo (preview + exportação) e sincroniza as legendas animadas">＋
+                  Implantar no Vídeo</button>
+                <button class="mini-btn danger" id="voice-detach-btn" hidden>× Tirar Narração</button>
+                <button class="mini-btn" id="voice-save-btn" disabled>⬇ Salvar MP3/WAV</button>
+              </div>
+
+              <div class="voice-player-bar" id="voice-player-bar" hidden>
+                <audio id="voice-preview-audio" controls></audio>
+                <span id="voice-render-meta">Pronto</span>
+              </div>
+
+              <details class="fish-api-details">
+                <summary>Opcional: Conectar chave API Fish Audio S1 (clonagem cloud zero-shot)</summary>
+                <div class="fish-api-row">
+                  <input type="password" id="fish-api-key" class="vault-search"
+                    placeholder="Cole sua chave Fish Audio API (deixe vazio para usar o motor Neural gratuito)">
+                  <input type="text" id="fish-ref-id" class="vault-search"
+                    placeholder="Reference ID opcional do fish.audio">
+                </div>
+              </details>
+            </div>
+
+            <!-- RIGHT: 10s VOICE CLONING VAULT -->
+            <div class="cap-col">
+              <div class="cap-toolbar">
+                <strong class="meta-col-title">🧬 Clonagem de Voz (Amostra 10s)</strong>
+              </div>
+              <p class="vault-desc" style="margin:0">Crie um perfil de voz clonada a partir de 5–30s de qualquer áudio
+                ou do próprio vídeo na timeline. O motor extrai F0 (tom), gênero e assinatura espectral de 6 bandas.</p>
+              <label class="meta-field">
+                <span>NOME DA VOZ CLONADA</span>
+                <input id="clone-name" type="text" placeholder="Ex.: Minha Voz · Locutor Principal">
+              </label>
+              <div class="voice-actions-row">
+                <button class="mini-primary-btn" id="clone-from-file-btn">🎙 Clonar de Áudio/Vídeo</button>
+                <button class="mini-btn" id="clone-from-clip-btn"
+                  title="Extrai 12s de voz diretamente do clipe selecionado na timeline">🎬 Clonar do Clipe
+                  Atual</button>
+              </div>
+              <div class="clone-list" id="voice-clones-list">
+                <div class="clone-empty">Nenhuma voz clonada salva ainda. Clone uma voz acima para reutilizar em
+                  qualquer projeto.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLOR GRADING, SPEED, DYNAMIC ZOOM & AUDIO DE-NOISE STUDIO -->
+        <div class="fx-studio" id="fx-studio" hidden>
+          <div class="scene-studio-header">
+            <div>
+              <strong>🎨 Estúdio de Cor Cinematográfica, Velocidade, Zoom &amp; Áudio Pro</strong>
+              <span id="fx-active-clip-label">Ajuste o clipe selecionado com prévia ao vivo no monitor ou aplique em
+                toda a sequência</span>
+            </div>
+            <div class="scene-studio-actions">
+              <button class="mini-btn" id="fx-compare-btn" type="button" aria-pressed="false"
+                title="Alternar entre vídeo original (Antes) e vídeo tratado (Depois) no monitor">👁 Antes /
+                Depois</button>
+              <button class="mini-btn" id="fx-apply-all-btn"
+                title="Copiar cor, velocidade e zoom deste clipe para todos os clipes da sequência">⧉ Aplicar em
+                Todos</button>
+              <button class="mini-btn" id="fx-reset-btn"
+                title="Restaurar cor, velocidade e zoom do clipe atual para o padrão">↺ Resetar Clipe</button>
+              <button class="mini-btn" id="close-fx-studio">Fechar</button>
+            </div>
+          </div>
+
+          <div class="fx-grid">
+            <div class="cap-col">
+              <div class="cap-toolbar">
+                <strong class="meta-col-title">🎬 Look Cinematográfico (LUT Presets)</strong>
+              </div>
+              <div class="lut-presets" id="lut-presets" role="group" aria-label="Presets de Color Grading">
+                <button type="button" class="lut-chip active" data-lut="none">Natural</button>
+                <button type="button" class="lut-chip" data-lut="cinema_teal">Cinema Teal</button>
+                <button type="button" class="lut-chip" data-lut="golden_hour">Ouro Quente</button>
+                <button type="button" class="lut-chip" data-lut="vivid_viral">Vívido Reels</button>
+                <button type="button" class="lut-chip" data-lut="noir_bw">Noir P&amp;B</button>
+                <button type="button" class="lut-chip" data-lut="cyber_cool">Cyberpunk</button>
+                <button type="button" class="lut-chip" data-lut="vintage_35mm">Filme 35mm</button>
+                <button type="button" class="lut-chip" data-lut="drama_moody">Drama Moody</button>
+              </div>
+              <div class="fx-sliders-grid">
+                <label class="fx-slider-field">
+                  <span>BRILHO <b id="fx-brightness-val">0%</b></span>
+                  <input type="range" id="fx-brightness" min="-25" max="25" step="1" value="0">
+                </label>
+                <label class="fx-slider-field">
+                  <span>CONTRASTE <b id="fx-contrast-val">100%</b></span>
+                  <input type="range" id="fx-contrast" min="65" max="145" step="1" value="100">
+                </label>
+                <label class="fx-slider-field">
+                  <span>SATURAÇÃO <b id="fx-saturation-val">100%</b></span>
+                  <input type="range" id="fx-saturation" min="0" max="175" step="1" value="100">
+                </label>
+                <label class="fx-slider-field">
+                  <span>TEMPERATURA <b id="fx-warmth-val">0</b></span>
+                  <input type="range" id="fx-warmth" min="-20" max="20" step="1" value="0">
+                </label>
+                <label class="fx-slider-field">
+                  <span>NITIDEZ <b id="fx-sharpness-val">0%</b></span>
+                  <input type="range" id="fx-sharpness" min="0" max="150" step="5" value="0">
+                </label>
+                <label class="fx-slider-field">
+                  <span>VINHETA <b id="fx-vignette-val">0%</b></span>
+                  <input type="range" id="fx-vignette" min="0" max="100" step="5" value="0">
+                </label>
+              </div>
+            </div>
+
+            <div class="cap-col">
+              <div class="cap-toolbar">
+                <strong class="meta-col-title">⚡ Velocidade, Zoom de Retenção &amp; Áudio</strong>
+                <span class="fx-dur-pill" id="fx-speed-dur-pill">1.00x</span>
+              </div>
+              <div class="speed-pills" id="speed-pills">
+                <button type="button" class="speed-pill" data-speed="0.5">0.5x</button>
+                <button type="button" class="speed-pill" data-speed="0.75">0.75x</button>
+                <button type="button" class="speed-pill active" data-speed="1">1.0x</button>
+                <button type="button" class="speed-pill" data-speed="1.25">1.25x</button>
+                <button type="button" class="speed-pill" data-speed="1.5">1.5x</button>
+                <button type="button" class="speed-pill" data-speed="2">2.0x</button>
+              </div>
+              <label class="fx-slider-field">
+                <span>VELOCIDADE FINA (Áudio + Vídeo sincronizados) <b id="fx-speed-val">1.00x</b></span>
+                <input type="range" id="fx-speed" min="0.25" max="4.0" step="0.05" value="1.0">
+              </label>
+              <div class="cap-style-row">
+                <label class="inline-select" style="flex:1">
+                  <span>ZOOM DINÂMICO (RETENÇÃO)</span>
+                  <select id="fx-zoom-mode">
+                    <option value="none" selected>Desligado (Estático)</option>
+                    <option value="zoom_in">Zoom In Suave (Ken Burns +12%)</option>
+                    <option value="zoom_out">Zoom Out Suave (−12%)</option>
+                    <option value="punch_in">Punch-In Viral (Destaque no meio)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="fx-denoise-card">
+                <label class="toggle-chip">
+                  <input id="fx-denoise-toggle" type="checkbox">
+                  <span>🎙 Limpeza de Ruído IA (FFT De-Noise + Clareza Vocal)</span>
+                </label>
+                <p>Remove chiado de ambiente, ar-condicionado e ruído de celular no áudio original com filtro espectral
+                  <code>afftdn</code> + compressor vocal.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HOOK BANNER & WATERMARK / LOGO OVERLAY STUDIO -->
+        <div class="overlay-studio" id="overlay-studio" hidden>
+          <div class="scene-studio-header">
+            <div>
+              <strong>🖼 Estúdio de Overlays · Banner de Gancho (Hook 3s) &amp; Marca d'Água</strong>
+              <span>Adicione títulos chamativos no início do vídeo e sua logo PNG com prévia em tempo real e
+                renderização nítida</span>
+            </div>
+            <div class="scene-studio-actions">
+              <button class="mini-btn" id="overlay-pull-title-btn" title="Puxar o Título Viral gerado no Kit Social">✨
+                Puxar Título Viral</button>
+              <button class="mini-btn" id="close-overlay-studio">Fechar</button>
+            </div>
+          </div>
+
+          <div class="overlay-grid">
+            <div class="cap-col">
+              <div class="cap-toolbar">
+                <label class="toggle-chip">
+                  <input id="hook-enabled" type="checkbox">
+                  <span>Ativar Banner de Gancho</span>
+                </label>
+                <select id="hook-style" class="vault-select" title="Estilo visual do banner">
+                  <option value="viral_box" selected>Caixa Viral</option>
+                  <option value="neon_badge">Badge Neon</option>
+                  <option value="cinema_bar">Faixa Cinema</option>
+                  <option value="clean_bold">Negrito Limpo</option>
+                </select>
+                <select id="hook-position" class="vault-select" title="Posição vertical do banner">
+                  <option value="top" selected>Topo</option>
+                  <option value="upper_third">Terço Superior</option>
+                  <option value="center">Centro</option>
+                  <option value="bottom">Inferior</option>
+                </select>
+              </div>
+              <textarea id="hook-text" class="cap-textarea" rows="2"
+                placeholder="Ex.: NINGUÉM TE CONTOU ISSO SOBRE EDIÇÃO COM IA 👇"></textarea>
+              <div class="cap-style-row">
+                <label class="inline-select">
+                  <span>INÍCIO (s)</span>
+                  <input type="number" id="hook-start" min="0" max="600" step="0.5" value="0" class="fx-num-input">
+                </label>
+                <label class="inline-select">
+                  <span>DURAÇÃO (s)</span>
+                  <input type="number" id="hook-duration" min="0.8" max="120" step="0.5" value="3.5"
+                    class="fx-num-input">
+                </label>
+                <label class="toggle-chip">
+                  <input id="hook-full-video" type="checkbox">
+                  <span>Vídeo inteiro</span>
+                </label>
+                <label class="inline-select">
+                  <span>TEXTO</span>
+                  <input type="color" id="hook-text-color" value="#FFFFFF" class="cap-color-input">
+                </label>
+                <label class="inline-select">
+                  <span>FUNDO</span>
+                  <input type="color" id="hook-bg-color" value="#E11D48" class="cap-color-input">
+                </label>
+              </div>
+            </div>
+
+            <div class="cap-col">
+              <div class="cap-toolbar">
+                <label class="toggle-chip">
+                  <input id="wm-enabled" type="checkbox">
+                  <span>Ativar Marca d'Água / Logo</span>
+                </label>
+                <button class="mini-primary-btn" id="wm-pick-btn">🖼 Escolher Logo</button>
+                <button class="mini-btn danger" id="wm-clear-btn" hidden>×</button>
+              </div>
+              <div class="wm-file-bar" id="wm-file-label">Nenhuma imagem selecionada (PNG transparente recomendado)
+              </div>
+              <div class="cap-style-row">
+                <label class="inline-select">
+                  <span>CANTO</span>
+                  <select id="wm-position">
+                    <option value="top-right" selected>Superior Direito</option>
+                    <option value="top-left">Superior Esquerdo</option>
+                    <option value="bottom-right">Inferior Direito</option>
+                    <option value="bottom-left">Inferior Esquerdo</option>
+                    <option value="center">Centro</option>
+                  </select>
+                </label>
+                <label class="fx-slider-field" style="flex:1">
+                  <span>TAMANHO <b id="wm-scale-val">16%</b></span>
+                  <input type="range" id="wm-scale" min="6" max="35" step="1" value="16">
+                </label>
+                <label class="fx-slider-field" style="flex:1">
+                  <span>OPACIDADE <b id="wm-opacity-val">85%</b></span>
+                  <input type="range" id="wm-opacity" min="15" max="100" step="5" value="85">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEXT-BASED VIDEO EDITING STUDIO (DESCRIPT-STYLE) -->
+        <div class="text-edit-studio" id="text-edit-studio" hidden>
+          <div class="scene-studio-header">
+            <div>
+              <strong>📝 Edição por Texto IA · Corte o Vídeo Editando a Transcrição</strong>
+              <span>Clique nas palavras (ou Shift+Clique para intervalo) para riscar trechos indesejados — o vídeo é
+                cortado automaticamente preservando a sincronia</span>
+            </div>
+            <div class="scene-studio-actions">
+              <button class="mini-btn" id="te-transcribe-btn"
+                title="Transcrever áudio agora com Whisper IA 100% local">🎙 Transcrever Agora</button>
+              <button class="mini-btn" id="te-mark-fillers-btn"
+                title="Marcar automaticamente muletas de fala (éé, tipo, né, hm, tá, assim)">🧹 Marcar Muletas</button>
+              <button class="mini-btn" id="te-clear-cuts-btn" title="Desmarcar todas as palavras riscadas">↺ Limpar
+                Cortes</button>
+              <button class="mini-primary-btn" id="te-apply-cuts-btn"
+                title="Remover todos os trechos riscados diretamente na timeline (com suporte a Ctrl+Z)">✂ Aplicar
+                Cortes no Vídeo</button>
+              <button class="mini-btn" id="close-text-edit-studio">Fechar</button>
+            </div>
+          </div>
+
+          <div class="te-words-box" id="te-words-box">
+            <div class="clone-empty">Nenhuma palavra transcrita ainda. Clique em <b>🎙 Transcrever Agora</b> (ou
+              sincronize um roteiro em Legendas IA) para editar o vídeo pelo texto.</div>
+          </div>
+          <div class="cap-editor-footer" style="margin-top:8px">
+            <span id="te-stats">0 palavras · 0 marcadas para corte</span>
+            <span class="meta-hint">Dica: Clique = riscar palavra · Shift+Clique = riscar intervalo · Duplo clique =
+              saltar playhead</span>
+          </div>
+        </div>
+
+        <!-- AUTO B-ROLL IA STUDIO (CUTAWAYS & PICTURE-IN-PICTURE) -->
+        <div class="broll-studio" id="broll-studio" hidden>
+          <div class="scene-studio-header">
+            <div>
+              <strong>🎞 Estúdio de B-Roll Automático IA · Cutaways &amp; Picture-in-Picture</strong>
+              <span>Sobrepõe cenas visuais do Cofre ou arquivos extras mantendo a fala, música e narração 100% contínuas
+                por baixo (L-cut / J-cut)</span>
+            </div>
+            <div class="scene-studio-actions">
+              <button class="mini-primary-btn" id="broll-auto-btn"
+                title="Distribui automaticamente cenas do Cofre ao longo do vídeo mantendo gancho inicial e final intactos">✨
+                Auto-Distribuir do Cofre</button>
+              <button class="mini-btn" id="broll-add-file-btn"
+                title="Escolher arquivo de vídeo do computador para sobrepor como B-Roll no ponto atual do playhead">＋
+                Vídeo B-Roll no Playhead</button>
+              <button class="mini-btn danger" id="broll-clear-btn">Limpar B-Rolls</button>
+              <button class="mini-btn" id="close-broll-studio">Fechar</button>
+            </div>
+          </div>
+
+          <div class="broll-list" id="broll-list">
+            <div class="clone-empty">Nenhum B-Roll inserido. Use <b>✨ Auto-Distribuir do Cofre</b> ou adicione um vídeo
+              no ponto atual do playhead.</div>
+          </div>
+        </div>
+
+        <!-- DETECTED SCENES & CAMERA CUTS DRAWER -->
+        <div class="scene-studio" id="scene-studio" hidden>
+          <div class="scene-studio-header">
+            <div>
+              <strong id="scene-studio-title">Cenas &amp; Cortes de Câmera Detectados</strong>
+              <span id="scene-studio-sub">Selecione as cenas que deseja separar na timeline ou arquivar no Cofre
+                Reutilizável</span>
+            </div>
+            <div class="scene-studio-actions">
+              <button class="mini-primary-btn" id="apply-scenes-timeline">Aplicar cenas na Timeline</button>
+              <button class="mini-btn" id="save-scenes-vault">★ Salvar todas no Cofre</button>
+              <button class="mini-btn" id="save-scenes-mp4">⧉ Salvar + Materializar MP4</button>
+              <button class="mini-btn" id="close-scene-studio">Fechar</button>
+            </div>
+          </div>
+          <div class="scene-cards" id="scene-results"></div>
+        </div>
+
+        <!-- AI CONTINUITY DIAGNOSTICS -->
+        <div class="motion-results" id="motion-results" aria-live="polite"></div>
+      </section>
+
+      <footer class="footer">
+        <span><span class="footer-spark">✳</span> ClipForge Expert AI · Motor de continuidade visual, cenas e cofre
+          local.</span>
+        <span>Processamento 100% local via FFmpeg &amp; Visão Computacional.</span>
+      </footer>
+    </main>
+  </div>
+
+  <audio id="music-audio" preload="auto"></audio>
+  <audio id="voiceover-audio" preload="auto"></audio>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="renderer.js"></script>
+</body>
+
+</html>
