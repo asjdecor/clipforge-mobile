@@ -2,13 +2,15 @@
 
 Editor desktop local de nível expert para unir vídeos com inteligência artificial de continuidade visual, separar cenas e cortes de câmera automaticamente, reutilizar takes de qualquer vídeo editado através do **Cofre de Cenas**, sincronizar cortes na batida da música e exportar em alta qualidade via FFmpeg.
 
-## Versão móvel (PWA)
+## Versão híbrida: desktop + celular
 
-Uma versão PWA separada está em desenvolvimento para Android e iPhone. A versão móvel atual já oferece importação local, corte simples, reordenação, controle independente da trilha e do áudio original, transições, comparação visual aproximada, estimativa de batidas e exportação MP4 no navegador usando FFmpeg WebAssembly.
+O ClipForge oferece o editor desktop Electron e uma interface PWA para Android, iPhone e navegadores de computador. No desktop, o Electron usa FFmpeg local e uma janela nativa para escolher onde salvar o vídeo. No navegador, o PWA usa FFmpeg WebAssembly e apresenta **Salvar / Compartilhar MP4** depois de renderizar: usa o seletor de arquivos quando disponível, a folha de compartilhamento em celulares compatíveis ou o download do navegador como alternativa.
+
+A versão PWA oferece importação local, corte simples, reordenação, controle independente da trilha e do áudio original, transições, comparação visual aproximada, estimativa de batidas e exportação MP4 no navegador. Os vídeos não são enviados para processamento remoto.
 
 **Esta versão ainda não tem paridade com as IAs do aplicativo desktop.** Detecção inteligente de cenas, continuidade por fluxo óptico, leitura labial, Whisper/legendas, clipes virais, rastreamento facial, voz IA/clonagem, Cofre de Cenas, efeitos avançados e edição por texto ainda precisam de portabilidade e validação móvel. As duas análises disponíveis são heurísticas locais, não substituem esses motores de IA.
 
-Os arquivos de mídia e o projeto ficam no armazenamento local do navegador; não são enviados a um servidor de processamento. O motor FFmpeg WebAssembly é baixado do próprio site, e a primeira exportação pode demorar e consumir bastante memória, espaço e bateria. Capacidade e codecs variam por navegador e aparelho. No Android, use **Instalar app**; no iPhone, abra no Safari e escolha **Compartilhar → Adicionar à Tela de Início**.
+Os arquivos de mídia e o projeto ficam no armazenamento local do navegador; não são enviados a um servidor de processamento. O motor FFmpeg WebAssembly é baixado do próprio site, e a primeira exportação pode demorar e consumir bastante memória, espaço e bateria. Capacidade e codecs variam por navegador e aparelho. No Android, use **Instalar app**; no iPhone, abra no Safari e escolha **Compartilhar → Adicionar à Tela de Início**. Para exportar no iPhone, toque em **Salvar / Compartilhar MP4** e escolha **Salvar em Arquivos** ou outro destino.
 
 Para executar e compilar a versão móvel:
 

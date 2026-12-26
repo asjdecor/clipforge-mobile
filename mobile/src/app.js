@@ -14,6 +14,7 @@ const state = {
   previewUrl: null,
   database: null,
   ffmpegLogs: [],
+  exportBlob: null,
   deferredInstall: null,
   toastTimer: null,
 };
@@ -34,6 +35,7 @@ const elements = {
   originalAudio: $("#original-audio"),
   transition: $("#transition"),
   exportButton: $("#export-button"),
+  saveExportButton: $("#save-export-button"),
   progressWrap: $("#progress-wrap"),
   progress: $("#export-progress"),
   progressLabel: $("#progress-label"),
@@ -298,9 +300,62 @@ function ffmpegDuration(clips, dissolve) {
     dissolve * Math.max(0, clips.length - 1);
 }
 
+async function saveExport() {
+  if (!state.exportBlob) {
+    showToast("Exporte o vídeo antes de salvá-lo.");
+    return;
+  }
+
+  const fileName = "clipforge-mobile.mp4";
+  try {
+    if (typeof window.showSaveFilePicker === "function") {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: fileName,
+        types: [{ description: "Vídeo MP4", accept: { "video/mp4": [".mp4"] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(state.exportBlob);
+      await writable.close();
+      elements.status.textContent = `Vídeo salvo como ${handle.name}.`;
+      return;
+    }
+
+    const file = new File([state.exportBlob], fileName, { type: "video/mp4" });
+    if (typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Vídeo editado no ClipForge" });
+      elements.status.textContent = "Compartilhamento aberto. Escolha onde salvar o vídeo.";
+      return;
+    }
+
+    const url = URL.createObjectURL(state.exportBlob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    setTimeout(() => {
+      link.remove();
+      URL.revokeObjectURL(url);
+    }, 60_000);
+    elements.status.textContent = "Download iniciado. Verifique a pasta Downloads do aparelho.";
+  } catch (error) {
+    if (error.name === "AbortError") {
+      elements.status.textContent = "Salvamento cancelado. O vídeo continua pronto para salvar.";
+      return;
+    }
+    showToast(`Não foi possível salvar o MP4: ${error.message}`);
+    elements.status.textContent = "O vídeo continua pronto. Tente salvar ou compartilhar novamente.";
+  }
+}
+
 async function exportVideo() {
   if (!state.clips.length) return;
   const button = elements.exportButton;
+  state.exportBlob = null;
+  elements.saveExportButton.hidden = true;
   button.disabled = true;
   elements.progressWrap.hidden = false;
   elements.progress.value = 0;
@@ -428,15 +483,11 @@ async function exportVideo() {
       );
     }
     const output = await ffmpeg.readFile("output.mp4");
-    const url = URL.createObjectURL(new Blob([output], { type: "video/mp4" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "clipforge-mobile.mp4";
-    link.click();
-    URL.revokeObjectURL(url);
+    state.exportBlob = new Blob([output], { type: "video/mp4" });
+    elements.saveExportButton.hidden = false;
     elements.progress.value = 1;
     elements.progressLabel.textContent = "Exportação concluída.";
-    elements.status.textContent = "Vídeo exportado para os arquivos/Downloads do aparelho.";
+    elements.status.textContent = "Vídeo pronto. Toque em “Salvar / Compartilhar MP4” para concluir.";
   } catch (error) {
     showToast(`Não foi possível exportar: ${error.message}`);
     elements.status.textContent = "A exportação falhou. Os vídeos continuam salvos no projeto local.";
@@ -599,6 +650,7 @@ elements.clipEnd.addEventListener("change", async () => {
   await persistAndRender();
 });
 $("#export-button").addEventListener("click", exportVideo);
+elements.saveExportButton.addEventListener("click", saveExport);
 $("#analyze-motion").addEventListener("click", () => {
   compareCuts().catch((error) => showToast(`Não foi possível comparar as emendas: ${error.message}`));
 });

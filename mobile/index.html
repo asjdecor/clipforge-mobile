@@ -16,7 +16,7 @@
         <a class="brand" href="#" aria-label="ClipForge início">
           <span class="brand-mark"><i></i><i></i><i></i></span>
           <span>clipforge<span class="brand-dot">.</span></span>
-          <span class="mobile-badge">MOBILE</span>
+          <span class="mobile-badge">HÍBRIDO</span>
         </a>
         <button id="install-button" class="install-button" type="button" hidden>Instalar app</button>
       </header>
@@ -24,7 +24,7 @@
       <section class="intro">
         <p class="eyebrow">EDIÇÃO PRIVADA NO SEU APARELHO</p>
         <h1>Seus vídeos.<br><span>Sua história.</span></h1>
-        <p class="intro-copy">Edite no celular. Os arquivos ficam neste aparelho.</p>
+        <p class="intro-copy">PWA no celular e navegador; Electron no desktop, com exportação nativa.</p>
       </section>
 
       <section class="panel import-panel" aria-labelledby="import-title">
@@ -100,12 +100,13 @@
       </section>
 
       <button id="export-button" class="export-button" type="button" disabled>Exportar vídeo MP4</button>
+      <button id="save-export-button" class="save-export-button" type="button" hidden>Salvar / Compartilhar MP4</button>
       <div id="progress-wrap" class="progress-wrap" hidden>
         <progress id="export-progress" max="1" value="0"></progress>
         <span id="progress-label">Preparando exportação…</span>
       </div>
       <p id="status" class="status" role="status" aria-live="polite">Aguardando vídeos.</p>
-      <footer>O processamento acontece neste aparelho. A exportação pode exigir espaço livre e bateria. No iPhone, use Compartilhar → Adicionar à Tela de Início.</footer>
+      <footer>O processamento acontece neste aparelho. A exportação pode exigir espaço livre e bateria; para vídeos grandes, prefira o Electron no desktop. No iPhone, use Compartilhar → Adicionar à Tela de Início.</footer>
     </main>
     <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
     <script type="module" src="./src/app.js"></script>
