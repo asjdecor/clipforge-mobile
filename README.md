@@ -8,6 +8,8 @@ O ClipForge oferece o editor desktop Electron e uma interface PWA para Android, 
 
 A versão PWA oferece importação local, corte simples, reordenação, controle independente da trilha e do áudio original, transições, comparação visual aproximada, estimativa de batidas e exportação MP4 no navegador. Os vídeos não são enviados para processamento remoto.
 
+O exportador desktop verifica se o MP4 gerado é válido e decodifica o início do arquivo antes de salvá-lo. Se a codificação por GPU produzir uma saída inválida, tenta novamente com o encoder por CPU.
+
 **Esta versão ainda não tem paridade com as IAs do aplicativo desktop.** Detecção inteligente de cenas, continuidade por fluxo óptico, leitura labial, Whisper/legendas, clipes virais, rastreamento facial, voz IA/clonagem, Cofre de Cenas, efeitos avançados e edição por texto ainda precisam de portabilidade e validação móvel. As duas análises disponíveis são heurísticas locais, não substituem esses motores de IA.
 
 Os arquivos de mídia e o projeto ficam no armazenamento local do navegador; não são enviados a um servidor de processamento. O motor FFmpeg WebAssembly é baixado do próprio site, e a primeira exportação pode demorar e consumir bastante memória, espaço e bateria. Capacidade e codecs variam por navegador e aparelho. No Android, use **Instalar app**; no iPhone, abra no Safari e escolha **Compartilhar → Adicionar à Tela de Início**. Para exportar no iPhone, toque em **Salvar / Compartilhar MP4** e escolha **Salvar em Arquivos** ou outro destino.

@@ -202,6 +202,29 @@ function resolveExportDimensions(clips, profile = "auto") {
   return maxW >= 1600 || maxH >= 900 ? { width: 1920, height: 1080 } : { width: 1280, height: 720 };
 }
 
+async function validateMp4Output(filePath) {
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).size === 0) {
+    throw new Error("O FFmpeg terminou, mas não gerou um arquivo de vídeo.");
+  }
+  const { stdout } = await run("ffprobe", [
+    "-v", "error",
+    "-show_entries", "format=format_name,duration:stream=codec_type,codec_name",
+    "-of", "json",
+    filePath,
+  ]);
+  const metadata = JSON.parse(stdout);
+  const video = metadata.streams?.find((stream) => stream.codec_type === "video");
+  const duration = Number(metadata.format?.duration);
+  if (!video || video.codec_name !== "h264" || !Number.isFinite(duration) || duration <= 0 ||
+      !metadata.format?.format_name?.split(",").includes("mp4")) {
+    throw new Error("A exportação não produziu um MP4 H.264 válido.");
+  }
+  await run("ffmpeg", [
+    "-v", "error", "-xerror", "-i", filePath,
+    "-map", "0:v:0", "-map", "0:a?", "-t", "1", "-f", "null", "-",
+  ]);
+}
+
 function createWindow() {
   const window = new BrowserWindow({
     width: 1480,
@@ -1252,41 +1275,67 @@ ipcMain.handle("media:export", async (event, project) => {
   // Choose GPU hardware encoder when enabled & available, falling back safely to libx264
   const gpuCaps = project.gpuAccel !== false ? await detectHardwareEncoder() : { available: false, codec: "libx264", label: "CPU x264" };
   const chosenCodec = gpuCaps.available ? gpuCaps.codec : "libx264";
-  const encoderArgs = buildVideoEncoderArgs(chosenCodec, project.quality || "balanced");
-
-  args.push("-filter_complex", filters.join(";"), "-map", finalVideoLabel);
+  const outputArgs = ["-filter_complex", filters.join(";"), "-map", finalVideoLabel];
   if (mixInputs.length > 0) {
-    args.push("-map", "[aout]", "-c:a", "aac", "-b:a", "192k", "-ar", "44100");
+    outputArgs.push("-map", "[aout]", "-c:a", "aac", "-b:a", "192k", "-ar", "44100");
   } else {
-    args.push("-an");
+    outputArgs.push("-an");
   }
-  args.push(
-    ...encoderArgs,
+  const outputTail = [
     "-t", outputDuration.toFixed(3), "-movflags", "+faststart",
     "-progress", "pipe:1", "-nostats", temporaryPath,
-  );
+  ];
 
   activeExportCanceled = false;
-  const child = spawn("ffmpeg", args, { windowsHide: true });
-  activeExportChild = child;
-  let stderr = "";
-  child.stderr.on("data", (chunk) => {
-    stderr += chunk.toString();
-    if (stderr.length > 30000) stderr = stderr.slice(-30000);
-  });
-  child.stdout.on("data", (chunk) => {
-    const match = chunk.toString().match(/out_time_ms=(\d+)/);
-    if (match && event.sender && !event.sender.isDestroyed()) {
-      const pct = Math.min(99, Math.round(Number(match[1]) / (outputDuration * 10000)));
-      event.sender.send("media:export-progress", pct);
-    }
-  });
+  const encoders = chosenCodec === "libx264"
+    ? [{ codec: "libx264", label: gpuCaps.label }]
+    : [
+      { codec: chosenCodec, label: gpuCaps.label },
+      { codec: "libx264", label: "CPU x264 (fallback)" },
+    ];
+  let exportError = null;
+  let encoderLabel = gpuCaps.label;
+  let outputValidated = false;
+  for (const [index, encoder] of encoders.entries()) {
+    if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
+    const child = spawn("ffmpeg", [
+      ...args,
+      ...outputArgs,
+      ...buildVideoEncoderArgs(encoder.codec, project.quality || "balanced"),
+      ...outputTail,
+    ], { windowsHide: true });
+    activeExportChild = child;
+    let stderr = "";
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk.toString();
+      if (stderr.length > 30000) stderr = stderr.slice(-30000);
+    });
+    child.stdout.on("data", (chunk) => {
+      const match = chunk.toString().match(/out_time_ms=(\d+)/);
+      if (match && event.sender && !event.sender.isDestroyed()) {
+        const pct = Math.min(99, Math.round(Number(match[1]) / (outputDuration * 10000)));
+        event.sender.send("media:export-progress", pct);
+      }
+    });
 
-  const code = await new Promise((resolve, reject) => {
-    child.on("error", reject);
-    child.on("close", resolve);
-  });
-  activeExportChild = null;
+    try {
+      const code = await new Promise((resolve, reject) => {
+        child.on("error", reject);
+        child.on("close", resolve);
+      });
+      if (activeExportChild === child) activeExportChild = null;
+      if (activeExportCanceled) break;
+      if (code !== 0) throw new Error(stderr.trim().slice(-1600) || `FFmpeg terminou com código ${code}.`);
+      await validateMp4Output(temporaryPath);
+      encoderLabel = encoder.label;
+      outputValidated = true;
+      break;
+    } catch (error) {
+      if (activeExportChild === child) activeExportChild = null;
+      exportError = error;
+      if (activeExportCanceled || index === encoders.length - 1) break;
+    }
+  }
 
   if (tempAssPath && fs.existsSync(tempAssPath)) {
     try { fs.unlinkSync(tempAssPath); } catch {}
@@ -1303,9 +1352,13 @@ ipcMain.handle("media:export", async (event, project) => {
     return { canceled: true, aborted: true };
   }
 
-  if (code !== 0) {
+  if (!outputValidated) {
     if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
-    throw new Error(stderr.trim().slice(-1600) || "A exportação falhou.");
+    if (!exportError) throw new Error("A exportação não gerou um arquivo MP4 válido.");
+    const retryMessage = encoders.length > 1
+      ? " mesmo após tentar a codificação por CPU"
+      : "";
+    throw new Error(`O MP4 não passou na verificação de integridade${retryMessage}: ${exportError.message}`);
   }
   if (fs.existsSync(selection.filePath)) fs.copyFileSync(temporaryPath, selection.filePath);
   else fs.renameSync(temporaryPath, selection.filePath);
@@ -1358,7 +1411,7 @@ ipcMain.handle("media:export", async (event, project) => {
     outputDuration: Number(outputDuration.toFixed(2)),
     dimensions: dims,
     archivedCount,
-    encoderLabel: gpuCaps.label,
+    encoderLabel,
   };
 });
 
